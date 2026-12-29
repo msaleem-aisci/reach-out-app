@@ -1,6 +1,6 @@
 (() => {
   // Change only this URL when deploying app.py to Render
-  const API_BASE = "http://127.0.0.1:8000";
+  const API_BASE = "https://outeach.onrender.com/";
 
   let professors = [];
 
