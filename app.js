@@ -807,7 +807,7 @@ Professor's List:`;
     });
   }
 
-  function renderRateChart(windowRows) {
+  function render(windowRows) {
     const canvas = document.getElementById("rate-chart");
     if (!canvas) return;
 
@@ -857,12 +857,12 @@ Professor's List:`;
             label: "Response Rate (%)",
             data: rateData,
             borderColor: "#4d71ca",
-            backgroundColor: "rgba(77, 113, 202, 0.12)",
+            backgroundColor: "rgba(77, 112, 202, 0.24)",
             fill: true,
             tension: 0.25,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 4,
+            borderWidth: 1,
           },
         ],
       },
