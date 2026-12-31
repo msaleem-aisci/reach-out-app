@@ -1136,3 +1136,37 @@ tr:hover td {
   color: #334155;
   text-align: center;
 }
+
+
+
+/* Prevent inputs inside grids from forcing horizontal overflow */
+.extract-field {
+  min-width: 0;
+}
+
+.extract-field input,
+.extract-field textarea,
+.extract-field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Stack Preview & Edit form fields into 1 column on mobile */
+@media (max-width: 640px) {
+  .extract-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .extract-preview-card {
+    padding: 12px;
+  }
+
+  .extract-preview-card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #univ-select{
+     max-width: 100%;
+  }
+}
