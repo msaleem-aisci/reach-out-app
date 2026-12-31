@@ -4,67 +4,467 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Professors Manager</title>
+    <title>Outreach Dashboard</title>
     <link rel="stylesheet" href="style.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Load Inter (variable weights 100-900) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 
 <body>
-    <div class="container">
-        <header class="topbar">
-            <div>
-                <h1>Professors</h1>
-                <p class="subtitle" id="status">Loading from API...</p>
+    <div class="app-shell">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-title">Outreach App</span>
+                <span class="brand-sub">v2 Dashboard</span>
             </div>
-            <div class="topbar-actions">
-                <input type="text" id="search-input" placeholder="Search name, email, department..." />
-                <button type="button" id="refresh-btn" class="btn">Refresh</button>
-            </div>
-        </header>
 
-        <div id="error-banner" class="error-banner hidden"></div>
-        <div id="grid" class="card-grid"></div>
+            <nav class="sidebar-nav" aria-label="Main navigation">
+                <button type="button" class="nav-btn active" data-page="home">
+                    Home
+                </button>
+                <button type="button" class="nav-btn" data-page="raw">
+                    Raw Professors
+                </button>
+                <button type="button" class="nav-btn" data-page="extract">Extract Professors</button>
+                <button type="button" class="nav-btn" data-page="send">Send / Drafter</button>
+                <button type="button" class="nav-btn" data-page="followup">
+                    Follow Up
+                </button>
+                <button class="nav-btn" data-page="responses" type="button">
+                    Responses
+                </button>
+            </nav>
+
+            <div class="sidebar-gmail-sync">
+                <div class="sidebar-sync-title">Gmail Sync</div>
+                <select id="gmail-sync-days" class="sidebar-sync-select">
+                    <option value="1">Last 1 day</option>
+                    <option value="3">Last 3 days</option>
+                    <option value="7" selected>Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                </select>
+                <button id="btn-gmail-sync" class="primary-btn sidebar-sync-btn" type="button">
+                    Sync Gmail
+                </button>
+                <div id="gmail-sync-status" class="sidebar-sync-status">
+                    Current: 0 | Total: 0
+                </div>
+            </div>
+        </aside>
+        <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+        <!-- Right Content Area -->
+        <main class="main-content">
+            <!-- Mobile Header (hidden on desktop) -->
+            <div class="mobile-header">
+                <span class="mobile-brand-title">Outreach App</span>
+                <button type="button" id="sidebar-toggle" class="mobile-menu-btn" aria-label="Open menu">
+                    &#9776;
+                </button>
+            </div>
+            <div id="error-banner" class="error-banner hidden"></div>
+
+            <!-- ==================== PAGE: HOME ==================== -->
+            <div id="page-home" class="page-view">
+                <header class="topbar">
+                    <div>
+                        <h1>Outreach Dashboard</h1>
+                        <p class="subtitle" id="last-updated">Loading database...</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <div class="filter-group" id="day-filters" aria-label="Timeframe filter">
+                            <button type="button" class="filter-btn" data-days="1">1 Day</button>
+                            <button type="button" class="filter-btn" data-days="3">3 Days</button>
+                            <button type="button" class="filter-btn active" data-days="7">7 Days</button>
+                            <button type="button" class="filter-btn" data-days="30">30 Days</button>
+                            <button type="button" class="filter-btn" data-days="all">All</button>
+                        </div>
+
+                    </div>
+                </header>
+
+                <section class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Total Sent</span>
+                        <strong class="kpi-value" id="kpi-sent">0</strong>
+                        <span class="kpi-note" id="kpi-sent-note">Within selected window</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Follow-Ups Available</span>
+                        <strong class="kpi-value" id="kpi-followups-available">0</strong>
+                        <span class="kpi-note">7+ days, no reply</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Follow-Ups Sent</span>
+                        <strong class="kpi-value" id="kpi-followups">0</strong>
+                        <span class="kpi-note" id="kpi-followups-note">Total marked sent</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Responses</span>
+                        <strong class="kpi-value" id="kpi-responses">0</strong>
+                        <span class="kpi-note" id="kpi-response-rate">0% response rate</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Positive Replies</span>
+                        <strong class="kpi-value positive-text" id="kpi-positive">0</strong>
+                        <span class="kpi-note" id="kpi-positive-note">All tracked responses</span>
+                    </div>
+                </section>
+
+                <section class="panel" style="margin-bottom: 18px">
+                    <div class="panel-header">
+                        <h2>Response Rate by Date (%)</h2>
+                        <span class="panel-meta" id="rate-meta">Last 7 days</span>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="rate-chart"></canvas>
+                    </div>
+                </section>
+
+                <section class="charts-grid">
+                    <div class="panel chart-panel">
+                        <div class="panel-header">
+                            <h2>Sent vs. Responses by Date</h2>
+                            <span class="panel-meta" id="timeline-meta">Last 7 days</span>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas id="timeline-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="panel chart-panel">
+                        <div class="panel-header">
+                            <h2>Response Types</h2>
+                            <span class="panel-meta" id="types-meta">Breakdown</span>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas id="types-chart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel table-panel table-wrap">
+                    <div class="panel-header table-header">
+                        <div>
+                            <h2>Professors</h2>
+                            <span class="panel-meta" id="table-count">0 records</span>
+                        </div>
+                        <div class="table-controls">
+                            <input type="text" id="search-input"
+                                placeholder="Search name, email, department, area..." />
+                            <select id="type-filter">
+                                <option value="all">All Responses</option>
+                                <option value="has_response">Has Response</option>
+                                <option value="no_response">No Response</option>
+                                <option value="positive">Positive</option>
+                                <option value="question">Question</option>
+                                <option value="generic">Generic</option>
+                                <option value="rejection">Rejection</option>
+                                <option value="out_of_office">Out of Office</option>
+                                <option value="unclear">Unclear</option>
+                            </select>
+                            <select id="followup-filter">
+                                <option value="all">All Follow-Ups</option>
+                                <option value="sent">Follow-Up Sent</option>
+                                <option value="pending">No Follow-Up</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Department</th>
+                                    <th>Subject</th>
+                                    <th>Sent Date</th>
+                                    <th>Follow-Up</th>
+                                    <th>Response</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="professors-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar" id="pagination-bar">
+                        <span class="pagination-info" id="pagination-info">Page 1 of 1</span>
+                        <div class="pagination-controls">
+                            <button type="button" class="page-btn" id="page-prev">Previous</button>
+                            <button type="button" class="page-btn" id="page-next">Next</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ==================== PAGE: RAW PROFESSORS ==================== -->
+            <div id="page-raw" class="page-view hidden">
+                <header class="topbar">
+                    <div>
+                        <h1>Raw Professors</h1>
+                        <p class="subtitle" id="raw-status">Loading ../json/professors.json...</p>
+                    </div>
+                    <div class="topbar-actions">
+
+                        <button type="button" id="export-raw-btn" class="primary-btn" disabled>
+                            Export Selected (<span id="selected-count">0</span>)
+                        </button>
+                    </div>
+                </header>
+
+                <section class="panel" style="margin-bottom: 16px">
+                    <div class="table-controls">
+                        <select id="univ-select">
+                            <option value="">-- Select University --</option>
+                        </select>
+                        <input type="text" id="raw-search" placeholder="Search name, email, department, area..." />
+                        <button type="button" id="raw-select-all" class="page-btn">Select Visible</button>
+                        <button type="button" id="raw-clear-sel" class="page-btn">Clear Selection</button>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-header" style="margin-bottom: 14px">
+                        <h2 id="raw-univ-title">Select a university</h2>
+                        <span class="panel-meta" id="raw-count">0 professors</span>
+                    </div>
+                    <div id="raw-dept-summary" class="raw-dept-summary hidden"></div>
+                    <div id="raw-grid"></div>
+                </section>
+            </div>
+
+            <!-- ==================== PAGE: EXTRACT PROFESSORS ==================== -->
+            <div id="page-extract" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Extract Professors</h1>
+                        <p class="subtitle">Slice records from raw_professors.json, copy the prompt + list, paste JSON
+                            output, preview/edit, and insert into db.json.</p>
+                    </div>
+                    <div class="extract-available-badge">
+                        Available: <strong id="extract-available-count">0</strong>
+                    </div>
+                </div>
+
+                <!-- Top Controls: Range + Extract Button -->
+                <div class="panel extract-controls">
+                    <div class="range-group">
+                        <label for="extract-start">Range</label>
+                        <input type="number" id="extract-start" value="0" min="0" />
+                        <span>-</span>
+                        <input type="number" id="extract-end" value="10" min="1" />
+                    </div>
+                    <button type="button" class="primary-btn" id="extract-slice-btn">Extract Professors</button>
+                </div>
+
+                <!-- Two Bottom Fields: (1) Instructions + Extracted List, (2) JSON Paste Input -->
+                <div class="extract-fields-grid">
+                    <!-- Left / Main field -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3>Instructions + Extracted Professors List</h3>
+                            <button type="button" class="page-btn" id="extract-copy-btn">Copy Text</button>
+                        </div>
+                        <textarea id="extract-output-text" class="extract-textarea extract-textarea-lg"
+                            placeholder="Click 'Extract Professors' to generate instructions + the selected range of professors..."></textarea>
+                    </div>
+
+                    <!-- Right / Smaller field for pasting JSON -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3>Paste JSON Text</h3>
+                        </div>
+                        <textarea id="extract-json-input" class="extract-textarea extract-textarea-sm"
+                            placeholder='Paste JSON array here, e.g. [{"Name": "...", "last name": "...", "Email": "...", ...}]'></textarea>
+                        <div class="extract-json-actions">
+                            <button type="button" class="page-btn" id="extract-preview-btn">Preview</button>
+                            <button type="button" class="primary-btn" id="extract-insert-btn" disabled>Insert</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Editable Preview Container -->
+                <div id="extract-preview-section" class="panel hidden" style="margin-top: 16px;">
+                    <div class="panel-header">
+                        <h3>Preview &amp; Edit (<span id="extract-preview-count">0</span> professors)</h3>
+                        <button type="button" class="page-btn" id="extract-clear-preview-btn">Clear Preview</button>
+                    </div>
+                    <div id="extract-preview-list" class="extract-preview-list"></div>
+                </div>
+            </div>
+
+            <!-- ==================== PAGE: SEND / DRAFTER ==================== -->
+            <div id="page-send" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Send / Drafter</h1>
+                        <p class="subtitle">Trigger your Kaggle notebook to process ready_professors.json and track run
+                            status and output.</p>
+                    </div>
+                    <div class="extract-available-badge">
+                        Ready: <strong id="send-ready-count">0</strong>
+                    </div>
+                </div>
+
+                <div class="panel extract-controls">
+                    <button type="button" class="primary-btn" id="send-run-kaggle-btn">Run Kaggle Notebook</button>
+                    <button type="button" class="page-btn" id="send-check-status-btn">Check Status</button>
+                    <button type="button" class="page-btn" id="send-fetch-output-btn">Fetch Output</button>
+                    <span id="send-kaggle-status" class="badge badge-none">Idle</span>
+                </div>
+
+                <div class="panel" style="margin-top: 16px;">
+                    <div class="panel-header">
+                        <h3>Notebook Output / Log</h3>
+                    </div>
+                    <textarea id="send-output-log" class="extract-textarea extract-textarea-lg" readonly
+                        placeholder="Output from the latest Kaggle notebook run will appear here..."></textarea>
+                </div>
+            </div>
+
+            <!-- ==================== PAGE: FOLLOW UP ==================== -->
+            <div id="page-followup" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Follow Up</h1>
+                        <p class="subtitle">
+                            Professors sent 7+ days ago with no response and no follow-up yet.
+                        </p>
+                    </div>
+                    <div class="extract-available-badge">
+                        Follow-up Available: <strong id="followup-available-count">0</strong>
+                    </div>
+                </div>
+
+                <div class="panel extract-controls">
+                    <button id="btn-extract-followup" class="primary-btn" type="button">
+                        Extract Follow-ups
+                    </button>
+                    <p id="followup-status" class="status-text" style="margin: 0;"></p>
+                </div>
+
+                <section class="panel table-panel" style="margin-top: 16px;">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Department</th>
+                                    <th>Research Areas</th>
+                                    <th>Body</th>
+                                    <th>Subject</th>
+                                </tr>
+                            </thead>
+                            <tbody id="followup-table-body">
+                                <tr>
+                                    <td colspan="7" class="empty-cell">No follow-ups in queue yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div id="page-responses" class="page hidden">
+                <div class="panel extract-controls">
+                    <select id="resp-filter-type" class="page-select">
+                        <option value="all">All Types</option>
+                        <option value="positive">Positive</option>
+                        <option value="question">Question</option>
+                        <option value="generic">Generic</option>
+                        <option value="rejection">Rejection</option>
+                        <option value="out_of_office">Out of Office</option>
+                        <option value="unclear">Unclear</option>
+                    </select>
+
+                    <select id="resp-filter-saved" class="page-select">
+                        <option value="all">All (Saved &amp; Unsaved)</option>
+                        <option value="saved">Saved Only</option>
+                        <option value="unsaved">Unsaved Only</option>
+                    </select>
+
+                    <select id="resp-filter-days" class="page-select">
+                        <option value="all">All Time</option>
+                        <option value="1">Last 1 day</option>
+                        <option value="3">Last 3 days</option>
+                        <option value="7">Last 7 days</option>
+                        <option value="30">Last 30 days</option>
+                    </select>
+
+                    <span id="responses-count" class="status-text"></span>
+                </div>
+
+                <div class="panel table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Research Areas</th>
+                                <th>Response Date</th>
+                                <th>Response Type</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gmail-responses-tbody">
+                            <tr>
+                                <td colspan="7">No responses loaded yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
 
-    <!-- Edit Modal -->
-    <div id="edit-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <!-- Detail Modal -->
+    <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-backdrop" id="modal-backdrop"></div>
         <div class="modal-content">
             <div class="modal-header">
-                <h2>Edit Professor</h2>
-                <button type="button" id="modal-close" class="close-btn" aria-label="Close">
+                <div>
+                    <h3 id="modal-title">Professor Details</h3>
+                    <p class="subtitle" id="modal-email"></p>
+                </div>
+                <button type="button" class="close-btn" id="modal-close" aria-label="Close">
                     &times;
                 </button>
             </div>
-            <form id="edit-form" class="modal-body">
-                <input type="hidden" id="edit-id" />
-
-                <label class="field">
-                    <span>Name</span>
-                    <input type="text" id="edit-name" required />
-                </label>
-
-                <label class="field">
-                    <span>Email</span>
-                    <input type="email" id="edit-email" required />
-                </label>
-
-                <label class="field">
-                    <span>Department</span>
-                    <input type="text" id="edit-department" />
-                </label>
-
-                <label class="field">
-                    <span>Research Areas (comma-separated)</span>
-                    <textarea id="edit-areas" rows="3"></textarea>
-                </label>
-
-                <div class="modal-actions">
-                    <button type="button" id="cancel-btn" class="btn">Cancel</button>
-                    <button type="submit" id="save-btn" class="btn primary">Save Changes</button>
-                </div>
-            </form>
+            <div class="modal-body" id="modal-body"></div>
         </div>
     </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="modal-backdrop" id="confirm-backdrop"></div>
+        <div class="modal-content" style="max-width: 420px;">
+            <div class="modal-header">
+                <h3 id="confirm-title">Confirm Action</h3>
+                <button type="button" class="close-btn" id="confirm-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message" style="margin: 0; font-size: 14px; color: var(--text);"></p>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" class="page-btn" id="confirm-cancel">Cancel</button>
+                    <button type="button" class="primary-btn" id="confirm-ok">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
 
     <script src="app.js"></script>
 </body>
