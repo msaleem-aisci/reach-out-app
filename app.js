@@ -807,7 +807,7 @@ Professor's List:`;
     });
   }
 
-  function render(windowRows) {
+  function renderRateChart(windowRows) {
     const canvas = document.getElementById("rate-chart");
     if (!canvas) return;
 
