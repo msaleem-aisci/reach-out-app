@@ -1,9 +1,10 @@
+
 (() => {
   // For local testing use http://127.0.0.1:8000
   // For Render deployment change to https://outeach.onrender.com (no trailing slash)
   const API_BASE = "https://outeach.onrender.com";
-  const DEFAULT_JSON_URL = "https://outeach.onrender.com/api/db";
-  const raw_prof = "https://outeach.onrender.com/api/raw";
+  const DEFAULT_JSON_URL = `${API_BASE}/api/db`;
+  const raw_prof = `${API_BASE}/api/raw`;
   const PAGE_SIZE = 100;
   let allProfessors = [];
   let universitiesMeta = [];
@@ -21,7 +22,7 @@
   let previewProfessors = [];
   let liveLogTimer = null;
 
-  const EXTRACT_INSTRUCTIONS = `# Academic Professor Research Matching Assistant
+ const EXTRACT_INSTRUCTIONS = `# Academic Professor Research Matching Assistant
 
 You are an academic research assistant helping a computer science graduate find potential MS or PhD supervisors and write concise, personalized research alignment paragraphs.
 
@@ -180,6 +181,8 @@ name | email | Unverified areas
 
 Professor's List:`;
 
+
+
   const els = {
     navBtns: document.querySelectorAll(".nav-btn"),
     sidebarDbStatus: document.getElementById("sidebar-db-status"),
@@ -276,6 +279,62 @@ Professor's List:`;
   };
 
   let toastTimer = null;
+
+  // ==================== RETRY & SELECTION HELPERS ====================
+
+  async function fetchWithRetry(url, options = {}, maxRetries = 3, baseDelayMs = 1500) {
+    let lastError;
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fetch(url, options);
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          const msg = data.detail || `HTTP ${res.status}`;
+          if (res.status >= 400 && res.status < 500) {
+            const clientErr = new Error(msg);
+            clientErr.noRetry = true;
+            throw clientErr;
+          }
+          throw new Error(msg);
+        }
+
+        return data;
+      } catch (err) {
+        lastError = err;
+        if (err.noRetry) throw err;
+        if (attempt < maxRetries) {
+          const waitMs = baseDelayMs * Math.pow(2, attempt - 1);
+          showToast(
+            `Attempt ${attempt} failed. Retrying in ${(waitMs / 1000).toFixed(1)}s...`,
+          );
+          await new Promise((r) => setTimeout(r, waitMs));
+        }
+      }
+    }
+
+    throw lastError;
+  }
+
+  function saveRawSelection() {
+    if (!currentUnivSlug) return;
+    sessionStorage.setItem(
+      `selected_raw_${currentUnivSlug}`,
+      JSON.stringify(Array.from(selectedRawIds)),
+    );
+  }
+
+  function restoreRawSelection(slug) {
+    try {
+      const saved = JSON.parse(
+        sessionStorage.getItem(`selected_raw_${slug}`) || "[]",
+      );
+      selectedRawIds = new Set(Array.isArray(saved) ? saved : []);
+    } catch {
+      selectedRawIds = new Set();
+    }
+  }
 
   // ==================== FOLLOW UP ====================
   let followupQueue = [];
@@ -849,6 +908,8 @@ Professor's List:`;
           : `Last ${selectedDays} day${selectedDays === "1" ? "" : "s"}`;
     }
 
+    const isMobile = window.innerWidth < 640;
+
     if (rateChart) rateChart.destroy();
     rateChart = new Chart(canvas, {
       type: "line",
@@ -859,12 +920,14 @@ Professor's List:`;
             label: "Response Rate (%)",
             data: rateData,
             borderColor: "#4d71ca",
-            backgroundColor: "rgba(77, 112, 202, 0.24)",
+            backgroundColor: "rgba(77, 113, 202, 0.12)",
+            pointBackgroundColor: "#4d71ca",
+            pointBorderColor: "#4d71ca",
             fill: true,
             tension: 0.25,
-            pointRadius: 3,
-            pointHoverRadius: 4,
-            borderWidth: 1,
+            pointRadius: isMobile ? 2 : 3,
+            pointHoverRadius: isMobile ? 4 : 5,
+            borderWidth: isMobile ? 1.5 : 2,
           },
         ],
       },
@@ -953,14 +1016,7 @@ Professor's List:`;
       return '<span class="badge badge-none">No Reply</span>';
     }
     const type = row.responseType || "unclear";
-    const cls = [
-      "positive",
-      "question",
-      "generic",
-      "rejection",
-      "out_of_office",
-      "unclear",
-    ].includes(type)
+    const cls = ["positive", "question", "generic", "rejection", "out_of_office", "unclear"].includes(type)
       ? `badge-${type}`
       : "badge-unclear";
     return `<span class="badge ${cls}">${escapeHtml(type)}</span>`;
@@ -1118,7 +1174,7 @@ Professor's List:`;
 
   async function loadUniversityProfessors(slug) {
     currentUnivSlug = slug;
-    selectedRawIds.clear();
+    restoreRawSelection(slug);
     updateRawSelectedCount();
 
     if (!slug) {
@@ -1322,7 +1378,7 @@ Professor's List:`;
 
     clearError();
     try {
-      const res = await fetch(
+      const data = await fetchWithRetry(
         `${API_BASE}/api/universities/${encodeURIComponent(currentUnivSlug)}/delete`,
         {
           method: "POST",
@@ -1332,13 +1388,12 @@ Professor's List:`;
             emails: !target.id && target._email ? [target._email] : [],
           }),
         },
+        3,
+        1500,
       );
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.detail || `HTTP ${res.status}`);
-      }
 
       selectedRawIds.delete(target._rawId);
+      saveRawSelection();
       rawProfessors = rawProfessors.filter((r) => r._rawId !== target._rawId);
       updateLocalUnivCount(currentUnivSlug, data.remaining);
       renderRawGrid();
@@ -1354,15 +1409,14 @@ Professor's List:`;
   async function extractSelectedToRaw() {
     if (!currentUnivSlug || !selectedRawIds.size) return;
 
-    const picked = rawProfessors
-      .filter((r) => selectedRawIds.has(r._rawId))
-      .map(
-        ({ _rawId, _name, _email, _dept, _areas, _univId, ...orig }) => orig,
-      );
+    const pickedRows = rawProfessors.filter((r) => selectedRawIds.has(r._rawId));
+    const total = pickedRows.length;
+    const BATCH_SIZE = 5;
+    const totalBatches = Math.ceil(total / BATCH_SIZE);
 
     const confirmed = await showConfirm({
-      title: "Extract to raw_professors.json",
-      message: `Extract ${picked.length} professor(s) into raw_professors.json and remove them from ${currentUnivSlug}.json?`,
+      title: "Extract to raw_queue",
+      message: `Extract ${total} professor(s) in ${totalBatches} batch(es) of ${BATCH_SIZE} and remove them from ${currentUnivSlug}?`,
       confirmText: "Extract",
       isDanger: false,
     });
@@ -1370,32 +1424,56 @@ Professor's List:`;
 
     clearError();
     if (els.exportRawBtn) els.exportRawBtn.disabled = true;
+
+    let totalAppended = 0;
+    let totalRemoved = 0;
+    let lastRawTotal = 0;
+    let lastRemaining = 0;
+
     try {
-      const res = await fetch(
-        `${API_BASE}/api/universities/${encodeURIComponent(currentUnivSlug)}/extract`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ selected: picked }),
-        },
-      );
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.detail || `HTTP ${res.status}`);
+      for (let b = 0; b < totalBatches; b++) {
+        const start = b * BATCH_SIZE;
+        const batchRows = pickedRows.slice(start, start + BATCH_SIZE);
+        const batchIds = new Set(batchRows.map((r) => r._rawId));
+        const payload = batchRows.map(
+          ({ _rawId, _name, _email, _dept, _areas, _univId, ...orig }) => orig,
+        );
+
+        showToast(`Extracting batch ${b + 1} of ${totalBatches}...`);
+
+        const data = await fetchWithRetry(
+          `${API_BASE}/api/universities/${encodeURIComponent(currentUnivSlug)}/extract`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ selected: payload }),
+          },
+          3,
+          1500,
+        );
+
+        totalAppended += data.appended_to_raw || 0;
+        totalRemoved += data.removed_from_university || 0;
+        lastRawTotal = data.raw_total;
+        lastRemaining = data.remaining_in_university;
+
+        // Remove only the succeeded batch from UI and selection
+        rawProfessors = rawProfessors.filter((r) => !batchIds.has(r._rawId));
+        batchIds.forEach((id) => selectedRawIds.delete(id));
+        saveRawSelection();
+        updateLocalUnivCount(currentUnivSlug, lastRemaining);
+        renderRawGrid();
       }
 
-      rawProfessors = rawProfessors.filter(
-        (r) => !selectedRawIds.has(r._rawId),
-      );
-      selectedRawIds.clear();
       lastUniversity = currentUnivSlug;
-      updateLocalUnivCount(currentUnivSlug, data.remaining_in_university);
-      renderRawGrid();
+      sessionStorage.removeItem(`selected_raw_${currentUnivSlug}`);
       showToast(
-        `Added ${data.appended_to_raw} to raw_professors.json (total: ${data.raw_total}). Removed ${data.removed_from_university} from ${currentUnivSlug}.json.`,
+        `Done! Added ${totalAppended} to raw_queue (total: ${lastRawTotal}). Removed ${totalRemoved} from ${currentUnivSlug}.`,
       );
     } catch (err) {
-      showError(`Extract failed: ${err.message}`);
+      showError(
+        `Extract stopped: ${err.message}. Already-completed batches were saved; click Extract again to retry the remaining ones.`,
+      );
       showToast(`Extract failed: ${err.message}`, true);
       updateRawSelectedCount();
     }
@@ -1414,8 +1492,7 @@ Professor's List:`;
       const logs = data.logs || [];
       if (!els.sendOutputLog) return;
       if (!logs.length) {
-        els.sendOutputLog.value =
-          "Waiting for first email log from database...";
+        els.sendOutputLog.value = "Waiting for first email log from database...";
         return;
       }
 
@@ -1717,8 +1794,8 @@ Professor's List:`;
     if (!previewProfessors.length) return;
 
     const confirmed = await showConfirm({
-      title: "Insert to ready_professors.json",
-      message: `Append ${previewProfessors.length} professor(s) into ready_professors.json and remove them from raw_professors.json?`,
+      title: "Insert to ready_queue",
+      message: `Append ${previewProfessors.length} professor(s) into ready_queue and remove them from raw_queue?`,
       confirmText: "Insert",
       isDanger: false,
     });
@@ -1733,23 +1810,23 @@ Professor's List:`;
         body: Number(p.body) === 2 ? 2 : 1,
       }));
 
-      const res = await fetch(`${API_BASE}/api/ready/insert`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ professors: payload }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.detail || `HTTP ${res.status}`);
-      }
+      const data = await fetchWithRetry(
+        `${API_BASE}/api/ready/insert`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ professors: payload }),
+        },
+        3,
+        1500,
+      );
 
       const dupNote =
         data.skipped_duplicates > 0
           ? ` (${data.skipped_duplicates} duplicate(s) skipped)`
           : "";
       showToast(
-        `Inserted ${data.appended} into ready_professors.json${dupNote}. Removed ${data.removed_from_raw} from raw_professors.json (${data.raw_remaining} left).`,
+        `Inserted ${data.appended} into ready_queue${dupNote}. Removed ${data.removed_from_raw} from raw_queue (${data.raw_remaining} left).`,
       );
 
       previewProfessors = [];
@@ -2022,6 +2099,7 @@ Professor's List:`;
       const id = selBtn.dataset.rawId;
       if (selectedRawIds.has(id)) selectedRawIds.delete(id);
       else selectedRawIds.add(id);
+      saveRawSelection();
       renderRawGrid();
       return;
     }
@@ -2036,10 +2114,12 @@ Professor's List:`;
   });
   els.rawSelectAll?.addEventListener("click", () => {
     getFilteredRawRows().forEach((r) => selectedRawIds.add(r._rawId));
+    saveRawSelection();
     renderRawGrid();
   });
   els.rawClearSel?.addEventListener("click", () => {
     selectedRawIds.clear();
+    saveRawSelection();
     renderRawGrid();
   });
   els.exportRawBtn?.addEventListener("click", extractSelectedToRaw);
