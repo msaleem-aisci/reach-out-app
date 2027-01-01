@@ -289,6 +289,41 @@ Professor's List:`;
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
+  const HIGHLIGHT_KEYWORDS = [
+    // Core AI / ML / DL
+    "artificial intelligence", "machine learning", "deep learning",
+    "neural network", "neural networks", "transformer", "transformers",
+    "attention", "self-supervised", "representation learning", "foundation model",
+    "large language model", "llm", "multimodal", "explainable ai", "xai",
+    "transfer learning", "domain adaptation", "reinforcement learning",
+    // Vision & Imaging
+    "computer vision", "image analysis", "image processing", "image segmentation",
+    "segmentation", "imaging", "medical imaging", "biomedical imaging",
+    "bioimaging", "neuroimaging", "microscopy", "electron microscopy",
+    "volume em", "pathology", "digital pathology", "computational pathology",
+    "histopathology", "radiology", "mri", "ct scan", "optical imaging",
+    "remote sensing", "hyperspectral", "object detection", "visual recognition",
+    // Computing, HPC & Systems
+    "computational", "computing", "scientific computing", "high performance computing",
+    "high-performance computing", "hpc", "parallel computing", "gpu",
+    "distributed computing", "supercomputing", "simulation", "numerical modeling",
+    "algorithm", "algorithms", "data science", "big data", "data mining",
+    "edge computing", "embedded ai",
+    // Time Series, Signal & Clinical AI
+    "signal processing", "time series", "sequence modeling", "sensor",
+    "forecasting", "clinical ai", "healthcare ai", "electronic health record",
+    "ehr", "biomedical informatics", "health informatics", "decision support",
+    // Computational Bio & Agriculture
+    "computational biology", "bioinformatics", "systems biology", "genomics",
+    "proteomics", "computational neuroscience", "computational chemistry",
+    "drug discovery", "precision agriculture", "agricultural ai", "plant pathology",
+    "phenotyping", "disease detection", "cell biology", "organelle"
+  ];
+
+  function isMatchingArea(areaText) {
+    const lower = String(areaText || "").toLowerCase();
+    return HIGHLIGHT_KEYWORDS.some((kw) => lower.includes(kw));
+  }
 
   // ==================== RETRY & SELECTION HELPERS ====================
 
@@ -1321,7 +1356,10 @@ Professor's List:`;
             const areas = parseResearchAreas(r._areas);
             const areasHtml = areas.length
               ? `<ul class="raw-areas-list">${areas
-                  .map((a) => `<li>${escapeHtml(a)}</li>`)
+                  .map((a) => {
+                    const cls = isMatchingArea(a) ? ' class="area-match"' : "";
+                    return `<li${cls}>${escapeHtml(a)}</li>`;
+                  })
                   .join("")}</ul>`
               : '<p class="subtitle" style="margin:0;">-</p>';
 
