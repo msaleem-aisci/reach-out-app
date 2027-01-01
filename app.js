@@ -1325,24 +1325,27 @@ Professor's List:`;
                   .join("")}</ul>`
               : '<p class="subtitle" style="margin:0;">-</p>';
 
-            return `
-          <div class="raw-card ${isSel ? "selected" : ""}" data-raw-id="${escapeHtml(r._rawId)}">
-            <div class="raw-card-body">
-              <h3 class="raw-card-name">${escapeHtml(r._name || "-")}</h3>
-              <p class="raw-card-email">${escapeHtml(r._email || "-")}</p>
-              ${r._dept ? `<span class="raw-card-dept">${escapeHtml(r._dept)}</span>` : ""}
-              <div class="raw-areas-label">Research Areas</div>
-              ${areasHtml}
-            </div>
-            <div class="raw-card-actions">
-              <button type="button" class="raw-card-btn raw-select-btn ${isSel ? "is-selected" : ""}" data-raw-id="${escapeHtml(r._rawId)}">
-                ${isSel ? "Selected" : "Select"}
-              </button>
-              <button type="button" class="raw-card-btn delete-btn raw-delete-btn" data-raw-id="${escapeHtml(r._rawId)}">
-                Delete
-              </button>
-            </div>
-          </div>`;
+            return `<div class="raw-card ${isSel ? "selected" : ""}" data-raw-id="${escapeHtml(r._rawId)}">
+  <div class="raw-card-top">
+    <div class="raw-card-body">
+      <h3 class="raw-card-name">${escapeHtml(r._name || "-")}</h3>
+      <p class="raw-card-email">${escapeHtml(r._email || "-")}</p>
+      ${r._dept ? `<span class="raw-card-dept">${escapeHtml(r._dept)}</span>` : ""}
+    </div>
+    <div class="raw-card-actions">
+      <button type="button" class="raw-card-btn raw-select-btn ${isSel ? "is-selected" : ""}" data-raw-id="${escapeHtml(r._rawId)}">
+        ${isSel ? "Selected" : "Select"}
+      </button>
+      <button type="button" class="raw-card-btn delete-btn raw-delete-btn" data-raw-id="${escapeHtml(r._rawId)}">
+        Delete
+      </button>
+    </div>
+  </div>
+  <div class="raw-card-areas">
+    <div class="raw-areas-label">Research Areas</div>
+    ${areasHtml}
+  </div>
+</div>`;
           })
           .join("");
 
