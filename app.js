@@ -331,7 +331,7 @@ Professor's List:`;
     "ai for science",
     "scientific machine learning",
     "physics-informed neural networks",
-    "deep generative models", "Natural Language Processing", "Computing", "Medical Informatics", "computer", "big data analytics", "big data", "Software",
+    "deep generative models", "Natural Language Processing", "Computing", "Medical Informatics", "computer", "big data analytics", "big data", "Software engineering",
 
     // ==========================================
     // 2. Computer Vision & Image Analysis
@@ -597,7 +597,7 @@ Professor's List:`;
     "functional genomic data",
     "scientific computation",
     "Biomedical Engineering",
-    "",
+    
 
 ];
 
