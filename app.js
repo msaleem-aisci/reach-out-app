@@ -166,7 +166,7 @@ Return ONLY a valid JSON array with no markdown commentary outside the JSON. Eac
   }
 ]
 
-Note: Please return a valid and correct json format code. (Not json in text format)
+Super important Note: Please return a valid and correct json format code. (Not json in text format) - give me this json in code box.
 
 Rules:
 - One object per professor.
