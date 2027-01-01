@@ -1236,3 +1236,11 @@ tr:hover td {
 .raw-card-areas {
   width: 100%;
 }
+
+
+.raw-areas-list li.area-match {
+  background-color: #cbd5e1; /* slightly darker slate background */
+  color: #0f172a;
+  font-weight: 600;
+  border-color: #94a3b8;
+}
