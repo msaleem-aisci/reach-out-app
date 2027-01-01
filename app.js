@@ -1753,7 +1753,7 @@ Professor's List:`;
           </div>
           <div class="extract-field full-width">
             <label>Research Areas</label>
-            <input type="text" data-field="research areas" data-idx="${idx}" value="${escapeHtml(p["research areas"] || p["Research Areas"] || "")}" />
+            <textarea data-field="research areas" data-idx="${idx}">${escapeHtml(p["research areas"] || p["Research Areas"] || "")}</textarea>
           </div>
           <div class="extract-field full-width">
             <label>Subject</label>
