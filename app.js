@@ -331,7 +331,7 @@ Professor's List:`;
     "ai for science",
     "scientific machine learning",
     "physics-informed neural networks",
-    "deep generative models",
+    "deep generative models", "Natural Language Processing", "Computing", "Medical Informatics", "computer",
 
     // ==========================================
     // 2. Computer Vision & Image Analysis
@@ -413,7 +413,7 @@ Professor's List:`;
     // ==========================================
     // 4. Microscopy & Cellular Imaging
     // ==========================================
-    "electron microscopy",
+    "electron microscopy", "Fluorescence",
     "volume electron microscopy",
     "volume em",
     "cryo-electron microscopy",
