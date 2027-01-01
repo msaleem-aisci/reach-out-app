@@ -1207,3 +1207,32 @@ tr:hover td {
     font-size: 16px;
   }
 }
+
+
+
+.raw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.raw-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.raw-card-body {
+  flex: 1;
+}
+
+.raw-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.raw-card-areas {
+  width: 100%;
+}
