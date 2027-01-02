@@ -93,7 +93,7 @@ Use only these exact URLs when linking a matched project:
 {
   "Low-SNR Signal Detection": "https://github.com/msaleem-aisci/low_snr_detection",
   "PhytoNet++": "https://github.com/msaleem-aisci/phytonetplusplus",
-  "SAST-Net": "https://github.com/msaleem-aisci/eyeblinking",
+  "SAST-Net": "https://github.com/msaleem-aisci/sast-net",
   "First-Principles Transformer": "https://github.com/msaleem-aisci/first-principle-transformer",
   "gemmasight": "https://github.com/msaleem-aisci/gemmasight",
   "hypo-tcn": "https://github.com/msaleem-aisci/hypo-tcn",
