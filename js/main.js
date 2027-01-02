@@ -1,5 +1,4 @@
-import { DEFAULT_JSON_URL, PAGE_TO_HASH } from "./config.js";
-import {
+import { API_BASE, DEFAULT_JSON_URL, PAGE_TO_HASH } from "./config.js";import {
   closeModal,
   filterByDays,
   loadPayload,
