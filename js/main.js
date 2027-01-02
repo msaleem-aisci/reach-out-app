@@ -89,20 +89,39 @@ async function init() {
   switchPage(getPageFromHash(), false);
 
   const loadDb = async () => {
-    try {
-      const res = await fetch(DEFAULT_JSON_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      loadPayload(await res.json(), "Neon Postgres");
-    } catch (err) {
-      if (els.lastUpdated) {
-        els.lastUpdated.textContent = "Waiting for database";
+  try {
+    const [dbRes, infoRes] = await Promise.all([
+      fetch(DEFAULT_JSON_URL, { cache: "no-store" }),
+      fetch(`${API_BASE}/`, { cache: "no-store" }),
+    ]);
+
+    if (!dbRes.ok) throw new Error(`HTTP ${dbRes.status}`);
+
+    let dbLabel = "Neon Postgres";
+    if (infoRes.ok) {
+      const info = await infoRes.json();
+      if (info.project_name) {
+        dbLabel = info.project_name;
+        if (els.dbProjectName) {
+          els.dbProjectName.textContent = `DB: ${info.project_name}`;
+        }
       }
-      if (els.sidebarDbStatus) {
-        els.sidebarDbStatus.textContent = "DB: not loaded";
-      }
-      console.error("loadDb failed:", err);
     }
-  };
+
+    loadPayload(await dbRes.json(), dbLabel);
+  } catch (err) {
+    if (els.lastUpdated) {
+      els.lastUpdated.textContent = "Waiting for database";
+    }
+    if (els.sidebarDbStatus) {
+      els.sidebarDbStatus.textContent = "DB: not loaded";
+    }
+    if (els.dbProjectName) {
+      els.dbProjectName.textContent = "DB: offline";
+    }
+    console.error("loadDb failed:", err);
+  }
+};
 
   await Promise.allSettled([
     loadDb(),
