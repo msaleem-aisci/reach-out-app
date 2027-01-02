@@ -91,4 +91,5 @@ export const els = {
   sidebarBackdrop: document.getElementById("sidebar-backdrop"),
   scrollTopBtn: document.getElementById("scroll-top-btn"),
   rawLaterFilter: document.getElementById("raw-later-filter"),
+  dbProjectName: document.getElementById("db-project-name"),
 };
