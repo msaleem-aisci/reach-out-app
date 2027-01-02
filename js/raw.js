@@ -44,6 +44,19 @@ function mapRawRow(r, idx, univSlug) {
   };
 }
 
+function updateRawStatusBanner() {
+  const total = state.universitiesMeta.reduce(
+    (acc, u) => acc + (u.count || 0),
+    0,
+  );
+  const lastTag = state.lastUniversity
+    ? ` | Last used: ${state.lastUniversity}`
+    : "";
+  if (els.rawStatus) {
+    els.rawStatus.textContent = `Connected to API (${state.universitiesMeta.length} universities, ${total} professors)${lastTag}`;
+  }
+}
+
 function renderUnivDropdown(selectedSlug = "") {
   if (els.univSelect) {
     els.univSelect.innerHTML =
@@ -75,31 +88,21 @@ function renderUnivDropdown(selectedSlug = "") {
 export async function fetchUniversitiesList() {
   clearError();
   try {
-    const [univRes, stateRes] = await Promise.all([
+    const [univRes, logRes] = await Promise.all([
       fetch(`${API_BASE}/api/universities`, { cache: "no-store" }),
-      fetch(`${API_BASE}/api/state`, { cache: "no-store" }),
+      fetch(`${API_BASE}/api/extraction-log`, { cache: "no-store" }),
     ]);
     if (!univRes.ok) throw new Error(`HTTP ${univRes.status}`);
     const univData = await univRes.json();
     state.universitiesMeta = univData.universities || [];
 
-    if (stateRes.ok) {
-      const stateData = await stateRes.json();
-      state.lastUniversity = stateData.last_university || "";
+    if (logRes.ok) {
+      const logData = await logRes.json();
+      state.lastUniversity = logData.last_university || "";
     }
 
     renderUnivDropdown(state.currentUnivSlug);
-
-    const total = state.universitiesMeta.reduce(
-      (acc, u) => acc + (u.count || 0),
-      0,
-    );
-    const lastTag = state.lastUniversity
-      ? ` | Last used: ${state.lastUniversity}`
-      : "";
-    if (els.rawStatus) {
-      els.rawStatus.textContent = `Connected to API (${state.universitiesMeta.length} universities, ${total} professors)${lastTag}`;
-    }
+    updateRawStatusBanner();
     renderRawGrid();
   } catch (err) {
     if (els.rawStatus) {
@@ -276,10 +279,9 @@ export function renderRawGrid() {
       <button type="button" class="raw-card-btn delete-btn raw-delete-btn" data-raw-id="${escapeHtml(r._rawId)}">
         Delete
       </button>
-
       <button type="button" class="raw-card-btn raw-later-btn ${r._later === 1 ? "is-later" : ""}" data-raw-id="${escapeHtml(r._rawId)}">
-  ${r._later === 1 ? "Later ✓" : "Later"}
-</button>
+        ${r._later === 1 ? "Later ✓" : "Later"}
+      </button>
     </div>
   </div>
   <div class="raw-card-areas">
@@ -425,6 +427,8 @@ export async function extractSelectedToRaw() {
     }
 
     state.lastUniversity = state.currentUnivSlug;
+    renderUnivDropdown(state.currentUnivSlug);
+    updateRawStatusBanner();
     sessionStorage.removeItem(`selected_raw_${state.currentUnivSlug}`);
     showToast(
       `Done! Added ${totalAppended} to raw_queue (total: ${lastRawTotal}). Removed ${totalRemoved} from ${state.currentUnivSlug}.`,
