@@ -1137,8 +1137,6 @@ tr:hover td {
   text-align: center;
 }
 
-
-
 /* Prevent inputs inside grids from forcing horizontal overflow */
 .extract-field {
   min-width: 0;
@@ -1166,11 +1164,10 @@ tr:hover td {
     flex-wrap: wrap;
     gap: 8px;
   }
-  #univ-select{
-     max-width: 100%;
+  #univ-select {
+    max-width: 100%;
   }
 }
-
 
 .scroll-top-btn {
   position: fixed;
@@ -1190,7 +1187,9 @@ tr:hover td {
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .scroll-top-btn:hover {
@@ -1207,8 +1206,6 @@ tr:hover td {
     font-size: 16px;
   }
 }
-
-
 
 .raw-card {
   display: flex;
@@ -1237,7 +1234,6 @@ tr:hover td {
   width: 100%;
 }
 
-
 .raw-areas-list li.area-match {
   background-color: #cbd5e1; /* slightly darker slate background */
   color: #0f172a;
@@ -1245,7 +1241,28 @@ tr:hover td {
   border-color: #94a3b8;
 }
 
-.pause{
+.pause {
+  color: #ff0000;
+}
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 
-  color:#FF0000;
+.nav-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.nav-btn.active .nav-icon,
+.nav-btn:hover .nav-icon {
+  opacity: 1;
+}
+.raw-card-btn.raw-later-btn.is-later {
+  background: var(--followup-bg);
+  border-color: #fcd34d;
+  color: var(--followup-fg);
 }
